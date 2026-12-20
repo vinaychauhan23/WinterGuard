@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
   CloudFog,
@@ -117,6 +117,7 @@ function App() {
   const [locationResults, setLocationResults] = useState([]);
   const [locationSearchLoading, setLocationSearchLoading] = useState(false);
   const [locationSearchError, setLocationSearchError] = useState("");
+  const locationSearchController = useRef(null);
 
 // Live Weather State
 const [weather, setWeather] = useState(null);
@@ -174,6 +175,11 @@ const detectCurrentLocation = () => {
       const location = await getLocationName(latitude, longitude);
 
       await loadWeatherForLocation(latitude, longitude, location);
+
+      setShowLocationModal(false);
+      setLocationQuery("");
+      setLocationResults([]);
+      setLocationSearchError("");
     },
     (error) => {
       console.error("Location Error:", error);
@@ -194,22 +200,32 @@ useEffect(() => {
   detectCurrentLocation();
 }, []);
 
-// Search for a city using Open-Meteo Geocoding API
-const searchLocation = async () => {
-  if (!locationQuery.trim()) {
-    setLocationSearchError("Please enter a city name.");
+// Search for locations using Open-Meteo Geocoding API
+const searchLocation = async (query = locationQuery) => {
+  const trimmedQuery = query.trim();
+
+  if (trimmedQuery.length < 2) {
+    setLocationResults([]);
+    setLocationSearchError("");
+    setLocationSearchLoading(false);
     return;
   }
+
+  // Cancel the previous search if it is still running
+  locationSearchController.current?.abort();
+
+  const controller = new AbortController();
+  locationSearchController.current = controller;
 
   try {
     setLocationSearchLoading(true);
     setLocationSearchError("");
-    setLocationResults([]);
 
     const response = await fetch(
       `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-        locationQuery
-      )}&count=5&language=en&format=json`
+        trimmedQuery
+      )}&count=5&language=en&format=json`,
+      { signal: controller.signal }
     );
 
     if (!response.ok) {
@@ -219,18 +235,43 @@ const searchLocation = async () => {
     const data = await response.json();
 
     if (!data.results || data.results.length === 0) {
+      setLocationResults([]);
       setLocationSearchError("No matching locations found.");
       return;
     }
 
     setLocationResults(data.results);
+
   } catch (error) {
-    console.error("Location Search Error:", error);
-    setLocationSearchError("Unable to search locations. Try again.");
+    if (error.name !== "AbortError") {
+      console.error("Location Search Error:", error);
+      setLocationSearchError("Unable to search locations. Try again.");
+    }
   } finally {
-    setLocationSearchLoading(false);
+    if (!controller.signal.aborted) {
+      setLocationSearchLoading(false);
+    }
   }
 };
+
+// Automatically show location suggestions while typing
+useEffect(() => {
+  const query = locationQuery.trim();
+
+  if (query.length < 2) {
+    locationSearchController.current?.abort();
+    setLocationResults([]);
+    setLocationSearchError("");
+    setLocationSearchLoading(false);
+    return;
+  }
+
+  const timer = setTimeout(() => {
+    searchLocation(query);
+  }, 350);
+
+  return () => clearTimeout(timer);
+}, [locationQuery]);
 
 // Select a city from search results
 const selectLocation = async (place) => {
@@ -458,15 +499,19 @@ return (
 
       <div className="location-search-box">
         <input
-          type="text"
-          placeholder="Search city, e.g. Chandigarh"
-          value={locationQuery}
-          onChange={(e) => setLocationQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") searchLocation();
-          }}
-        />
-
+            type="text"
+            placeholder="Search city, e.g. Chandigarh"
+            value={locationQuery}
+            onChange={(e) => {
+              setLocationQuery(e.target.value);
+              setLocationSearchError("");
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                searchLocation(locationQuery);
+              }
+            }}
+          />
         <button
           onClick={searchLocation}
           disabled={locationSearchLoading}
