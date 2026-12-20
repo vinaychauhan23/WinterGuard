@@ -45,6 +45,23 @@ The platform combines weather intelligence, visibility-based risk assessment, co
 - Vehicle readiness checklist.
 - Emergency contact information for India.
 
+## 📸 Application Screenshots
+
+### Overview Dashboard
+![Overview](screenshots/overview.png)
+
+### Winter Intelligence
+![Winter Intelligence](screenshots/WinterIntelligence.png)
+
+### FogSafe
+![FogSafe](screenshots/fogsafe.png)
+
+### RoadWatch
+![RoadWatch](screenshots/roadwatch.png)
+
+### Safety Guide
+![Safety Guide](screenshots/safetyguide.png)
+
 ## 🛠️ Technology Stack
 
 | Technology | Purpose |
