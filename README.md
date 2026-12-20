@@ -54,13 +54,13 @@ The platform combines weather intelligence, visibility-based risk assessment, co
 ![Winter Intelligence](screenshots/WinterIntelligence.png)
 
 ### FogSafe
-![FogSafe](screenshots/fogsafe.png)
+![FogSafe](screenshots/FogSafe.png)
 
 ### RoadWatch
-![RoadWatch](screenshots/roadwatch.png)
+![RoadWatch](screenshots/RoadWatch.png)
 
 ### Safety Guide
-![Safety Guide](screenshots/safetyguide.png)
+![Safety Guide](screenshots/SafetyGuide.png)
 
 ## 🛠️ Technology Stack
 
